@@ -25,7 +25,7 @@
   <h1 id="childName">جار التحميل...</h1>
   <p class="sub">أهلاً فيك، هون بتتابع تقدم طفلك</p>
 
-  <div class="box"><b>اسم العرض</b><span id="displayName">-</span></div>
+  <div class="box"><b>اسم الطفل</b><span id="displayName">-</span></div>
   <div class="box"><b>الفئة</b><span id="ageGroup">-</span></div>
   <div class="box"><b>اللغة</b><span id="language">-</span></div>
 
@@ -69,10 +69,11 @@
       }
 
       const child = data[0];
-      document.getElementById("childName").innerText = child.display_name || "طفلنا البطل";
-      document.getElementById("displayName").innerText = child.display_name || "-";
+      const name = child.child_name || child.display_name || "طفلنا البطل";
+      document.getElementById("childName").innerText = name;
+      document.getElementById("displayName").innerText = name;
       document.getElementById("ageGroup").innerText = child.age_group || "-";
-      document.getElementById("language").innerText = child.language || "-";
+      document.getElementById("language").innerText = child.preferred_language || "-";
       document.getElementById("lesson").innerText = child.current_lesson_id || "ما بلش بعد";
 
     } catch (e) {
