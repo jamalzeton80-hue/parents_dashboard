@@ -21,11 +21,12 @@
 <body>
 
 <div class="card">
-  <div class="avatar">🌟</div>
+  <div class="avatar" id="avatar">🌟</div>
   <h1 id="childName">جار التحميل...</h1>
   <p class="sub">أهلاً فيك، هون بتتابع تقدم طفلك</p>
 
   <div class="box"><b>اسم الطفل</b><span id="displayName">-</span></div>
+  <div class="box"><b>تاريخ الميلاد</b><span id="birthDate">-</span></div>
   <div class="box"><b>الفئة</b><span id="ageGroup">-</span></div>
   <div class="box"><b>اللغة</b><span id="language">-</span></div>
 
@@ -61,6 +62,7 @@
       });
 
       const data = await res.json();
+      console.log("البيانات اللي رجعت:", data);
 
       if (!data || data.length === 0) {
         document.getElementById("status").innerText = "ما لقينا هاد الطفل، تأكد من الرابط";
@@ -69,14 +71,35 @@
       }
 
       const child = data[0];
-      const name = child.child_name || child.display_name || "طفلنا البطل";
+
+      // 1. اسم الطفل - بنجرب كل الاحتمالات لانو عندك عمودين للاسم
+      const name = child.display_name || child.child_name || child.name || "طفلنا البطل";
       document.getElementById("childName").innerText = name;
       document.getElementById("displayName").innerText = name;
-      document.getElementById("ageGroup").innerText = child.age_group || "-";
-      document.getElementById("language").innerText = child.preferred_language || "-";
+
+      // 2. تاريخ الميلاد - العمود عندك اسمو date_of_birth
+      if (child.date_of_birth) {
+        // من 2018-05-12 لـ 12 / 5 / 2018
+        const d = new Date(child.date_of_birth);
+        document.getElementById("birthDate").innerText = d.toLocaleDateString("ar-SY", { day: 'numeric', month: 'long', year: 'numeric' });
+      } else {
+        document.getElementById("birthDate").innerText = "مو محدد بعد";
+      }
+
+      // 3. الدرس الحالي
       document.getElementById("lesson").innerText = child.current_lesson_id || "ما بلش بعد";
 
+      // باقي البيانات
+      document.getElementById("ageGroup").innerText = child.age_group || "-";
+      document.getElementById("language").innerText = child.preferred_language || "-";
+
+      // الايقونة اذا موجودة
+      if (child.avatar) {
+        document.getElementById("avatar").innerText = child.avatar;
+      }
+
     } catch (e) {
+      console.log(e);
       document.getElementById("status").innerText = "صار خطأ بالاتصال، جرب مرة تانية";
     }
   }
