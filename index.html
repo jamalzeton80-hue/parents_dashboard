@@ -3,39 +3,22 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>تقدم طفلك</title>
+<title>اسم الطفل</title>
 <style>
-  body { font-family: sans-serif; background: #fff7e0; margin: 0; padding: 20px; text-align: center; }
-  .card { background: white; max-width: 420px; margin: 0 auto; padding: 24px; border-radius: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
-  .avatar { width: 90px; height: 90px; background: #ffe08a; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 45px; margin: 0 auto 10px; }
-  h1 { font-size: 26px; margin: 10px 0 5px; }
-  p.sub { color: #666; margin: 0 0 20px; }
-  .box { background: #fff3c4; padding: 14px; border-radius: 12px; margin-bottom: 10px; text-align: right; }
-  .box b { display: block; font-size: 13px; color: #888; }
-  .box span { font-size: 18px; font-weight: bold; }
-  .lesson { background: #d4edda; padding: 16px; border-radius: 12px; margin-top: 15px; }
-  .lesson b { font-size: 18px; }
-  #status { color: red; margin-top: 15px; }
+  body { font-family: sans-serif; background: #fff7e0; text-align: center; padding: 30px; }
+  .box { background: white; max-width: 350px; margin: 0 auto; padding: 20px; border-radius: 15px; }
+  .result { background: #fff3c4; padding: 15px; border-radius: 12px; font-size: 22px; font-weight: bold; }
+  .result b { color: #888; font-size: 14px; display: block; margin-bottom: 5px; }
+  #status { color: red; margin-top: 10px; }
 </style>
 </head>
 <body>
 
-<div class="card">
-  <div class="avatar" id="avatar">🌟</div>
-  <h1 id="childName">جار التحميل...</h1>
-  <p class="sub">أهلاً فيك، هون بتتابع تقدم طفلك</p>
-
-  <div class="box"><b>اسم الطفل</b><span id="displayName">-</span></div>
-  <div class="box"><b>تاريخ الميلاد</b><span id="birthDate">-</span></div>
-  <div class="box"><b>الفئة</b><span id="ageGroup">-</span></div>
-  <div class="box"><b>اللغة</b><span id="language">-</span></div>
-
-  <div class="lesson">
-    <div>الدرس الحالي</div>
-    <b id="lesson">-</b>
-    <div style="margin-top:8px; font-size:14px;">استمر بالتشجيع، عم يعمل شغل رائع! 👏</div>
+<div class="box">
+  <div class="result">
+    <b>اسم الطفل</b>
+    <span id="childName">جار التحميل...</span>
   </div>
-
   <div id="status"></div>
 </div>
 
@@ -43,68 +26,31 @@
   const SUPABASE_URL = "https://ykuldljqenulrfvybjxh.supabase.co";
   const ANON_KEY = "sb_publishable_bnGx8JigLTCbmsPyRHpF9A_FQaQstoD";
 
-  async function loadChild() {
-    const params = new URLSearchParams(window.location.search);
-    const id = params.get("id");
-
+  async function load() {
+    const id = new URLSearchParams(window.location.search).get("id");
     if (!id) {
-      document.getElementById("status").innerText = "الرابط ناقص، صور الـ QR من جديد";
-      document.getElementById("childName").innerText = "ما في طفل";
+      document.getElementById("childName").innerText = "-";
+      document.getElementById("status").innerText = "ما في id بالرابط";
       return;
     }
 
-    try {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/players?player_id=eq.${id}&select=*`, {
-        headers: {
-          "apikey": ANON_KEY,
-          "Authorization": "Bearer " + ANON_KEY
-        }
+    // بنجرب player_id و بعدين id
+    for (let col of ["player_id", "id"]) {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/players?${col}=eq.${id}&select=*`, {
+        headers: { "apikey": ANON_KEY, "Authorization": "Bearer " + ANON_KEY }
       });
-
       const data = await res.json();
-      console.log("البيانات اللي رجعت:", data);
-
-      if (!data || data.length === 0) {
-        document.getElementById("status").innerText = "ما لقينا هاد الطفل، تأكد من الرابط";
-        document.getElementById("childName").innerText = "غير موجود";
+      console.log(col, data);
+      if (data && data.length > 0) {
+        const child = data[0];
+        document.getElementById("childName").innerText = child.display_name || child.child_name || child.name || "ما في اسم";
         return;
       }
-
-      const child = data[0];
-
-      // 1. اسم الطفل - بنجرب كل الاحتمالات لانو عندك عمودين للاسم
-      const name = child.display_name || child.child_name || child.name || "طفلنا البطل";
-      document.getElementById("childName").innerText = name;
-      document.getElementById("displayName").innerText = name;
-
-      // 2. تاريخ الميلاد - العمود عندك اسمو date_of_birth
-      if (child.date_of_birth) {
-        // من 2018-05-12 لـ 12 / 5 / 2018
-        const d = new Date(child.date_of_birth);
-        document.getElementById("birthDate").innerText = d.toLocaleDateString("ar-SY", { day: 'numeric', month: 'long', year: 'numeric' });
-      } else {
-        document.getElementById("birthDate").innerText = "مو محدد بعد";
-      }
-
-      // 3. الدرس الحالي
-      document.getElementById("lesson").innerText = child.current_lesson_id || "ما بلش بعد";
-
-      // باقي البيانات
-      document.getElementById("ageGroup").innerText = child.age_group || "-";
-      document.getElementById("language").innerText = child.preferred_language || "-";
-
-      // الايقونة اذا موجودة
-      if (child.avatar) {
-        document.getElementById("avatar").innerText = child.avatar;
-      }
-
-    } catch (e) {
-      console.log(e);
-      document.getElementById("status").innerText = "صار خطأ بالاتصال، جرب مرة تانية";
     }
+    document.getElementById("childName").innerText = "غير موجود";
+    document.getElementById("status").innerText = "ما لقينا هاد الطفل بـ Supabase";
   }
-
-  loadChild();
+  load();
 </script>
 
 </body>
